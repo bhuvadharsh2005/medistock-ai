@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import math
+import os
 from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import hash_password
+from app.auth import hash_password, verify_password
 from app.config import get_settings
 from app.database import SessionLocal
 from app.models import (
@@ -413,7 +414,37 @@ def seed_database(db: Session) -> dict[str, int]:
     }
 
 
+DEMO_USER_EMAILS = (
+    "elena.vance@medistock.ai",
+    "marcus.chen@medistock.ai",
+    "priya.patel@medistock.ai",
+    "admin@medistock.ai",
+)
+
+
+def ensure_demo_passwords(db: Session, password: str) -> int:
+    """Align existing seeded demo accounts with DEMO_USER_PASSWORD.
+
+    Runs at startup when ENSURE_DEMO_PASSWORD=1. Only touches accounts that
+    already exist, so it is safe on an already-seeded database and never
+    creates duplicate users. Returns the number of accounts updated.
+    """
+    users = db.scalars(select(User).where(User.email.in_(DEMO_USER_EMAILS))).all()
+    changed = 0
+    for user in users:
+        if not user.password_hash or not verify_password(password, user.password_hash):
+            user.password_hash = hash_password(password)
+            changed += 1
+    if changed:
+        db.commit()
+    return changed
+
+
 if __name__ == "__main__":
+    settings = get_settings()
     with SessionLocal() as session:
         result = seed_database(session)
         print(f"Seed result: {result}")
+        if os.environ.get("ENSURE_DEMO_PASSWORD", "0") == "1":
+            updated = ensure_demo_passwords(session, settings.DEMO_USER_PASSWORD)
+            print(f"Demo password sync: {updated} account(s) updated")

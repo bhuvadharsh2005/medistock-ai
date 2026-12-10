@@ -224,6 +224,12 @@ services** (API and web) in one click.
 - Then **rotate** `DEMO_USER_PASSWORD` (or set `SEED_ON_STARTUP=0`) before any
   real-world use — the demo password is public by design.
 
+> **Updating an already-deployed instance:** the seed is idempotent and won't
+> change existing users. `ENSURE_DEMO_PASSWORD=1` (set in `render.yaml`) makes
+> the backend re-align the four demo accounts to `DEMO_USER_PASSWORD` on every
+> boot, so an existing database picks up the new password on the next deploy.
+> Remove it once you provision real accounts.
+
 ### Verify from outside
 ```bash
 curl -s -o /dev/null -w "anon: %{http_code}\n"  https://<api>.onrender.com/api/v1/dashboard/summary   # 401

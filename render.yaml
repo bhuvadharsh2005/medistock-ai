@@ -32,6 +32,11 @@ services:
         value: "false"
       - key: SEED_ON_STARTUP
         value: "1"
+      # Keep the seeded demo accounts aligned with DEMO_USER_PASSWORD on every
+      # boot (fixes databases seeded before the password was fixed). Safe and
+      # idempotent; remove once you provision real accounts.
+      - key: ENSURE_DEMO_PASSWORD
+        value: "1"
       - key: DATABASE_URL
         fromDatabase:
           name: medistock-db
