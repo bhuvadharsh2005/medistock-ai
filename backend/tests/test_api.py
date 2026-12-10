@@ -96,6 +96,15 @@ def test_login_and_rbac_viewer_blocked_from_approval(client: TestClient):
     assert res.status_code == 403
 
 
+def test_demo_login_needs_no_password(client: TestClient):
+    res = client.post("/api/v1/auth/demo-login")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["role"] == "approver"
+    headers = {"Authorization": f"Bearer {body['access_token']}"}
+    assert client.get("/api/v1/dashboard/summary", headers=headers).status_code == 200
+
+
 def test_dashboard_summary_and_ml_forecast(client: TestClient):
     headers = _auth_headers(client)
     summary = client.get("/api/v1/dashboard/summary", headers=headers)

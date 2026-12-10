@@ -30,6 +30,10 @@ services:
         value: production
       - key: ALLOW_DEV_TOKEN
         value: "false"
+      # Password-less demo sign-in so the app has no login page.
+      # Set to "false" to require real credentials again.
+      - key: ALLOW_DEMO_LOGIN
+        value: "true"
       - key: SEED_ON_STARTUP
         value: "1"
       # Keep the seeded demo accounts aligned with DEMO_USER_PASSWORD on every

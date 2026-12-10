@@ -38,6 +38,33 @@ def issue_dev_token(db: Annotated[Session, Depends(get_db)]) -> TokenResponse:
     return TokenResponse(access_token=token, user_name=user.full_name, role=user.role)
 
 
+@router.post("/auth/demo-login", response_model=TokenResponse)
+def demo_login(db: Annotated[Session, Depends(get_db)]) -> TokenResponse:
+    """Password-less demo sign-in for public judge/demo deployments.
+
+    Does not depend on the seeded password, so it keeps working even if the
+    database was seeded with an older password. Disable with
+    ``ALLOW_DEMO_LOGIN=false``.
+    """
+    settings = get_settings()
+    if not settings.ALLOW_DEMO_LOGIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo login is disabled")
+
+    user = db.scalar(
+        select(User).where(
+            User.email == "elena.vance@medistock.ai",
+            User.is_active.is_(True),
+        )
+    )
+    if user is None:
+        user = db.scalar(select(User).where(User.is_active.is_(True)).order_by(User.id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No demo user provisioned")
+
+    token = create_access_token(user)
+    return TokenResponse(access_token=token, user_name=user.full_name, role=user.role)
+
+
 @router.get("/me", response_model=UserProfileOut)
 def get_me(
     user: Annotated[User, Depends(get_current_user)],

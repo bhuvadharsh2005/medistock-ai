@@ -1,12 +1,8 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppStateProvider } from './hooks/useAppState';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { apiClient } from './services/api';
-
-const LoginPage = lazy(() =>
-  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
-);
 
 const DashboardOverview = lazy(() =>
   import('./pages/DashboardOverview').then((m) => ({ default: m.DashboardOverview }))
@@ -47,30 +43,55 @@ const RouteLoader: React.FC = () => (
   </div>
 );
 
-const ProtectedRoute: React.FC<{ readonly children: React.ReactNode }> = ({ children }) => {
-  const navigate = useNavigate();
-  const [hasAuth, setHasAuth] = useState<boolean>(
-    () => apiClient.hasToken() || (import.meta.env.DEV && !apiClient.isLoggedOut())
-  );
+/**
+ * The app auto-authenticates as the demo user through POST /auth/demo-login,
+ * so there is no login page. Pages still send a real JWT and the backend keeps
+ * enforcing RBAC.
+ */
+const AuthGate: React.FC<{ readonly children: React.ReactNode }> = ({ children }) => {
+  const [ready, setReady] = useState<boolean>(() => apiClient.hasToken());
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const syncAuth = () => {
-      setHasAuth(apiClient.hasToken() || (import.meta.env.DEV && !apiClient.isLoggedOut()));
-    };
-    const handleRequired = () => {
-      setHasAuth(false);
-      navigate('/login', { replace: true });
-    };
-    window.addEventListener('medistock:auth-changed', syncAuth);
-    window.addEventListener('medistock:auth-required', handleRequired);
+    if (apiClient.hasToken()) {
+      setReady(true);
+      return;
+    }
+    let active = true;
+    apiClient
+      .ensureToken()
+      .then((token) => {
+        if (!active) return;
+        if (token) {
+          setReady(true);
+        } else {
+          setFailed(true);
+        }
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
     return () => {
-      window.removeEventListener('medistock:auth-changed', syncAuth);
-      window.removeEventListener('medistock:auth-required', handleRequired);
+      active = false;
     };
-  }, [navigate]);
+  }, []);
 
-  if (!hasAuth) {
-    return <Navigate to="/login" replace />;
+  if (failed) {
+    return (
+      <div className="min-h-screen bg-light-surface flex items-center justify-center p-6">
+        <div className="max-w-md px-6 py-5 rounded-lg border border-light-outline-variant/60 bg-light-error-container text-light-on-error-container text-body-md">
+          <p className="mb-1 font-label text-label-lg">Unable to start the demo</p>
+          <p>
+            The API could not issue a demo session. Make sure the backend is running and
+            <code className="font-mono"> ALLOW_DEMO_LOGIN=true</code>, then reload.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!ready) {
+    return <RouteLoader />;
   }
   return <>{children}</>;
 };
@@ -81,21 +102,22 @@ export const App: React.FC = () => {
       <AppStateProvider>
         <BrowserRouter>
           <Suspense fallback={<RouteLoader />}>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<ProtectedRoute><DashboardOverview /></ProtectedRoute>} />
-              <Route path="/inventory" element={<ProtectedRoute><MedicineInventory /></ProtectedRoute>} />
-              <Route path="/facilities" element={<ProtectedRoute><HealthcareNetwork /></ProtectedRoute>} />
-              <Route path="/stockout-predictions" element={<ProtectedRoute><StockoutPredictions /></ProtectedRoute>} />
-              <Route path="/expiry-intelligence" element={<ProtectedRoute><ExpiryIntelligence /></ProtectedRoute>} />
-              <Route path="/smart-redistribution" element={<ProtectedRoute><SmartRedistribution /></ProtectedRoute>} />
-              <Route path="/procurement" element={<ProtectedRoute><ProcurementPlanning /></ProtectedRoute>} />
-              <Route path="/ai-decision-center" element={<ProtectedRoute><AIDecisionCenter /></ProtectedRoute>} />
-              <Route path="/reports" element={<ProtectedRoute><ReportsAnalytics /></ProtectedRoute>} />
-              <Route path="/settings" element={<ProtectedRoute><SettingsPreferences /></ProtectedRoute>} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
+            <AuthGate>
+              <Routes>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard" element={<DashboardOverview />} />
+                <Route path="/inventory" element={<MedicineInventory />} />
+                <Route path="/facilities" element={<HealthcareNetwork />} />
+                <Route path="/stockout-predictions" element={<StockoutPredictions />} />
+                <Route path="/expiry-intelligence" element={<ExpiryIntelligence />} />
+                <Route path="/smart-redistribution" element={<SmartRedistribution />} />
+                <Route path="/procurement" element={<ProcurementPlanning />} />
+                <Route path="/ai-decision-center" element={<AIDecisionCenter />} />
+                <Route path="/reports" element={<ReportsAnalytics />} />
+                <Route path="/settings" element={<SettingsPreferences />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </AuthGate>
           </Suspense>
         </BrowserRouter>
       </AppStateProvider>

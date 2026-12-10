@@ -15,6 +15,9 @@ class Settings(BaseSettings):
 
     ENV: str = "development"
     ALLOW_DEV_TOKEN: bool = True
+    # Password-less demo sign-in for public judge/demo deployments.
+    # Set ALLOW_DEMO_LOGIN=false to require real credentials again.
+    ALLOW_DEMO_LOGIN: bool = True
     DATABASE_URL: str = "sqlite:///./medistock.db"
     JWT_SECRET: str = "dev-only-medistock-secret-change-in-prod"
     JWT_ALGORITHM: str = "HS256"

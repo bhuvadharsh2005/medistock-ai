@@ -9,27 +9,38 @@ function emitAuthEvent(name: 'medistock:auth-required' | 'medistock:auth-changed
   }
 }
 
-async function ensureDevToken(): Promise<string | null> {
+async function ensureAuthToken(): Promise<string | null> {
   try {
     const cached = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
     if (cached) return cached;
-    if (!import.meta.env.DEV || window.sessionStorage.getItem(LOGGED_OUT_KEY) === '1') {
-      emitAuthEvent('medistock:auth-required');
-      return null;
-    }
-    const resp = await fetch(`${API_V1}/auth/dev-token`, { method: 'POST' });
-    if (!resp.ok) {
-      if (resp.status === 403 || resp.status === 401) {
-        emitAuthEvent('medistock:auth-required');
+
+    // Public demo auto-login (enabled server-side via ALLOW_DEMO_LOGIN).
+    // No password required, so it works even if the DB password is stale.
+    const demo = await fetch(`${API_V1}/auth/demo-login`, { method: 'POST' });
+    if (demo.ok) {
+      const data = await demo.json();
+      if (data?.access_token) {
+        window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token);
+        window.sessionStorage.removeItem(LOGGED_OUT_KEY);
+        emitAuthEvent('medistock:auth-changed');
+        return data.access_token as string;
       }
-      return null;
     }
-    const data = await resp.json();
-    if (data?.access_token) {
-      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token);
-      emitAuthEvent('medistock:auth-changed');
-      return data.access_token as string;
+
+    // Local development fallback.
+    if (import.meta.env.DEV) {
+      const resp = await fetch(`${API_V1}/auth/dev-token`, { method: 'POST' });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.access_token) {
+          window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token);
+          emitAuthEvent('medistock:auth-changed');
+          return data.access_token as string;
+        }
+      }
     }
+
+    emitAuthEvent('medistock:auth-required');
   } catch {
     emitAuthEvent('medistock:api-offline');
   }
@@ -42,7 +53,7 @@ async function apiRequest<T>(path: string, options: RequestInit = {}, needsAuth 
     headers.set('Content-Type', 'application/json');
   }
   if (needsAuth) {
-    const token = await ensureDevToken();
+    const token = await ensureAuthToken();
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
@@ -64,7 +75,7 @@ async function apiRequest<T>(path: string, options: RequestInit = {}, needsAuth 
 
   if (resp.status === 401 && needsAuth) {
     window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-    const fresh = await ensureDevToken();
+    const fresh = await ensureAuthToken();
     if (fresh) {
       headers.set('Authorization', `Bearer ${fresh}`);
       const retry = await fetch(`${API_V1}${path}`, { ...options, headers });
@@ -305,11 +316,12 @@ export const apiClient = {
     }
     return data as { access_token: string; user_name: string; role: string };
   },
+  ensureToken: ensureAuthToken,
   devLogin: async () => {
     window.sessionStorage.removeItem(LOGGED_OUT_KEY);
-    const token = await ensureDevToken();
+    const token = await ensureAuthToken();
     if (!token) {
-      throw new Error('Dev token endpoint unavailable');
+      throw new Error('Demo/Dev login unavailable');
     }
     return token;
   },
@@ -415,7 +427,7 @@ export const apiClient = {
   downloadReport: async (slug: string, format: 'csv' | 'pdf', facility = 'All Facilities', period = '30d') => {
     const params = new URLSearchParams({ format, facility, period });
     const headers = new Headers();
-    const token = await ensureDevToken();
+    const token = await ensureAuthToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const resp = await fetch(`${API_V1}/reports/${encodeURIComponent(slug)}?${params.toString()}`, { headers });
     if (!resp.ok) throw new Error(`Export failed (${resp.status})`);

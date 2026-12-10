@@ -217,12 +217,14 @@ services** (API and web) in one click.
   and update in `render.yaml` if needed:
   - `medistock-api` → `CORS_ORIGINS` should point to the web URL.
   - `medistock-web` → `BACKEND_URL` should point to the API URL.
-- Open the web URL. The login page pre-fills the demo account and lists all four
-  roles; the shared demo password is `medistock-demo` (also settable via
-  `DEMO_USER_PASSWORD`). Judges can click an account or use **One-Click Demo
-  Sign-In**.
-- Then **rotate** `DEMO_USER_PASSWORD` (or set `SEED_ON_STARTUP=0`) before any
-  real-world use — the demo password is public by design.
+- Open the web URL — there is **no login page**. The app calls
+  `POST /auth/demo-login` on load and auto-signs-in as the seeded approver
+  (`elena.vance@medistock.ai`), so judges land directly on the dashboard.
+  It still uses a real JWT and all RBAC rules still apply.
+- To require real credentials again, set `ALLOW_DEMO_LOGIN=false` and restore a
+  login screen.
+- Then **rotate** credentials (or set `SEED_ON_STARTUP=0`) before any real-world
+  use — the demo accounts are public by design.
 
 > **Updating an already-deployed instance:** the seed is idempotent and won't
 > change existing users. `ENSURE_DEMO_PASSWORD=1` (set in `render.yaml`) makes

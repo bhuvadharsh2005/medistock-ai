@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { MaterialIcon } from './MaterialIcon';
-import { apiClient } from '../services/api';
 
 export interface SidebarNavItem {
   readonly label: string;
@@ -186,18 +185,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </span>
               </div>
             </Link>
-            <button
-              type="button"
-              aria-label="Sign out"
-              title="Sign out"
-              onClick={() => {
-                onCloseMobile();
-                apiClient.logout();
-              }}
-              className="w-8 h-8 rounded-full hover:bg-light-error-container/60 text-light-on-surface-variant hover:text-light-error inline-flex items-center justify-center shrink-0 transition-colors"
-            >
-              <MaterialIcon name="logout" className="text-[18px]" />
-            </button>
           </div>
         </div>
       </aside>
