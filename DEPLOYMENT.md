@@ -193,3 +193,53 @@ The frontend shows a **Quick Demo Sign-In** button only in development builds.
 | Login returns 401 | DB not seeded or wrong password | check `SEED_ON_STARTUP`, `DEMO_USER_PASSWORD` |
 | CORS error in browser | `CORS_ORIGINS` mismatch | set exact scheme+host+port |
 | Data disappears after `down -v` | volume deleted | use `docker compose down` (without `-v`) |
+
+---
+
+## 11. Deploy on Render (blueprint)
+
+The repo ships `render.yaml`, which provisions **Postgres + two Docker web
+services** (API and web) in one click.
+
+### One-time setup
+1. Push the repo to GitHub (**private** recommended).
+2. Render Dashboard → **New → Blueprint** → select the repo.
+3. Render reads `render.yaml` and creates:
+   - `medistock-db` (Postgres)
+   - `medistock-api` (Docker, `backend/Dockerfile`, health check `/health`)
+   - `medistock-web` (Docker, `frontend/Dockerfile`, nginx)
+4. Render **generates** `JWT_SECRET`, `INTERNAL_JOB_SECRET`, and
+   `DEMO_USER_PASSWORD`, and injects `DATABASE_URL`. Nothing secret is in git.
+
+### After the first deploy
+- Open the `medistock-api` URL; it should return `{"status":"ok",...}` at `/health`.
+- Copy the **actual** service URLs (Render may add a suffix if a name is taken)
+  and update in `render.yaml` if needed:
+  - `medistock-api` → `CORS_ORIGINS` should point to the web URL.
+  - `medistock-web` → `BACKEND_URL` should point to the API URL.
+- Open the web URL and sign in with `elena.vance@medistock.ai` and the value of
+  `DEMO_USER_PASSWORD` (Render → Environment).
+- Then **rotate** `DEMO_USER_PASSWORD` (or set `SEED_ON_STARTUP=0`).
+
+### Verify from outside
+```bash
+curl -s -o /dev/null -w "anon: %{http_code}\n"  https://<api>.onrender.com/api/v1/dashboard/summary   # 401
+curl -s -o /dev/null -w "devtoken: %{http_code}\n" -X POST https://<api>.onrender.com/api/v1/auth/dev-token   # 403
+curl -s -o /dev/null -w "spa: %{http_code}\n"   https://<web>.onrender.com                            # 200
+```
+
+### Render caveats
+- Free web services **sleep after inactivity** (first request is slow).
+- Render's **free Postgres is time-limited**; use a paid plan for anything
+  beyond a demo.
+- The API is publicly reachable (it is an API); every data route still requires
+  JWT auth and RBAC. `/internal/*` is blocked at the web edge.
+- TLS is automatic (`*.onrender.com`).
+
+### AWS equivalent (if you prefer AWS)
+Use **App Runner** (one service per Dockerfile) + **RDS Postgres**:
+- Build/push both images to ECR; create two App Runner services with `PORT=8000`/`80`.
+- RDS Postgres in a private subnet; set `DATABASE_URL` from the RDS endpoint.
+- Set the same env vars (`ENV=production`, strong secrets, `CORS_ORIGINS`,
+  `BACKEND_URL`) via App Runner environment configuration / Secrets Manager.
+- Put an ALB or CloudFront in front for a custom domain + TLS.

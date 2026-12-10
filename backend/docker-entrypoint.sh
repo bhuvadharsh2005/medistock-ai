@@ -13,6 +13,12 @@ url = os.environ.get("DATABASE_URL")
 if not url:
     sys.exit("DATABASE_URL is not set")
 
+# Match app.config normalization so psycopg 3 is always used.
+if url.startswith("postgres://"):
+    url = "postgresql+psycopg://" + url[len("postgres://"):]
+elif url.startswith("postgresql://"):
+    url = "postgresql+psycopg://" + url[len("postgresql://"):]
+
 last_error = None
 for attempt in range(1, 61):
     try:
@@ -37,9 +43,9 @@ if [ "${SEED_ON_STARTUP:-0}" = "1" ]; then
     python -m app.seed
 fi
 
-echo "[entrypoint] Starting API server on 0.0.0.0:8000"
+echo "[entrypoint] Starting API server on 0.0.0.0:${PORT:-8000}"
 exec uvicorn app.main:app \
     --host 0.0.0.0 \
-    --port 8000 \
+    --port "${PORT:-8000}" \
     --proxy-headers \
     --forwarded-allow-ips="*"

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from functools import lru_cache
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +22,16 @@ class Settings(BaseSettings):
     DEMO_USER_PASSWORD: str = "medistock-demo"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     REFERENCE_DATE: date = Field(default_factory=date.today)
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        """Accept Render/Heroku-style URLs and route them through psycopg 3."""
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value[len("postgres://"):]
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value[len("postgresql://"):]
+        return value
 
     def validate_production_secrets(self) -> None:
         if self.ENV.lower() == "production":
