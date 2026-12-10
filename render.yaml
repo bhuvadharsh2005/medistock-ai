@@ -69,10 +69,10 @@ services:
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: ./frontend
     envVars:
-       # Nginx proxies API requests through the backend's public HTTPS URL.
       - key: BACKEND_SCHEME
-        value: https
-      - key: BACKEND_HOST
-        value: medistock-api-zkto.onrender.com
-      - key: BACKEND_PORT
-        value: "443"
+        value: http
+      - key: BACKEND_HOSTPORT
+        fromService:
+          type: web
+          name: medistock-api
+          property: hostport
