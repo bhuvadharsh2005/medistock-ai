@@ -70,7 +70,7 @@ services:
     dockerContext: ./frontend
     envVars:
       # nginx proxies /api/* to the API (server-side; no browser CORS).
-      # fromService resolves the API's real host:port on every Blueprint sync,
+      # fromService resolves the API's real host and port on every Blueprint sync,
       # so Render's "-xxxx" URL suffix can never break the proxy again.
       # Free web services use port 10000 on the private network.
       - key: BACKEND_SCHEME
@@ -79,4 +79,9 @@ services:
         fromService:
           type: web
           name: medistock-api
-          property: hostport
+          property: host
+      - key: BACKEND_PORT
+        fromService:
+          type: web
+          name: medistock-api
+          property: port
