@@ -13,6 +13,8 @@ databases:
     databaseName: medistock
     user: medistock
     plan: free
+    # Internal connections only — the database is NOT reachable from the internet.
+    ipAllowList: []
 
 services:
   - type: web
