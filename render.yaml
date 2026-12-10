@@ -40,8 +40,10 @@ services:
         generateValue: true
       - key: INTERNAL_JOB_SECRET
         generateValue: true
+      # Demo password for the seeded accounts. Public by design so judges can log in.
+      # ROTATE THIS (or set SEED_ON_STARTUP=0) before any real-world use.
       - key: DEMO_USER_PASSWORD
-        generateValue: true
+        value: medistock-demo
       # Update after the first deploy if Render assigns a different frontend URL.
       - key: CORS_ORIGINS
         value: https://medistock-web.onrender.com

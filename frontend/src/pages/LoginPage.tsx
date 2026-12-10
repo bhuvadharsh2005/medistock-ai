@@ -3,19 +3,29 @@ import { useNavigate } from 'react-router-dom';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { apiClient } from '../services/api';
 
+// Public demo credentials for judges. This is intentionally NOT a secret.
+// Rotate DEMO_USER_PASSWORD (or disable the seeded accounts) for real use.
+const DEMO_PASSWORD = 'medistock-demo';
+const DEMO_ACCOUNTS = [
+  { email: 'elena.vance@medistock.ai', role: 'Approver', hint: 'full access + approvals' },
+  { email: 'marcus.chen@medistock.ai', role: 'Operator', hint: 'can create / edit inventory' },
+  { email: 'priya.patel@medistock.ai', role: 'Viewer', hint: 'read-only' },
+  { email: 'admin@medistock.ai', role: 'Admin', hint: 'all permissions' },
+] as const;
+const DEMO_EMAIL = DEMO_ACCOUNTS[0].email;
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('elena.vance@medistock.ai');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState<string>(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signIn = async (loginEmail: string, loginPassword: string) => {
     setError(null);
     setLoading(true);
     try {
-      await apiClient.login(email.trim(), password);
+      await apiClient.login(loginEmail.trim(), loginPassword);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in');
@@ -24,17 +34,21 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleDevDemoLogin = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await signIn(email, password);
+  };
+
+  const handleDemoLogin = async () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    await signIn(DEMO_EMAIL, DEMO_PASSWORD);
+  };
+
+  const fillAccount = (accountEmail: string) => {
+    setEmail(accountEmail);
+    setPassword(DEMO_PASSWORD);
     setError(null);
-    setLoading(true);
-    try {
-      await apiClient.devLogin();
-      navigate('/dashboard', { replace: true });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Demo login unavailable');
-    } finally {
-      setLoading(false);
-    }
   };
 
   return (
@@ -60,7 +74,7 @@ export const LoginPage: React.FC = () => {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="elena.vance@medistock.ai"
+              placeholder={DEMO_EMAIL}
               className="px-3.5 py-2.5 rounded-DEFAULT bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"
             />
           </label>
@@ -96,23 +110,44 @@ export const LoginPage: React.FC = () => {
           </button>
         </form>
 
-        {import.meta.env.DEV && (
-          <div className="pt-4 border-t border-light-outline-variant/40 flex flex-col gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleDevDemoLogin}
-              className="w-full py-2 rounded-full border border-light-outline-variant bg-light-surface-container/60 text-label-md text-light-on-surface ms-btn"
-            >
-              Quick Demo Sign-In (Development Only)
-            </button>
-            <p className="text-body-sm text-light-on-surface-variant text-center">
-              Demo accounts: <code className="font-mono">elena.vance@medistock.ai</code> (approver),{' '}
-              <code className="font-mono">marcus.chen@medistock.ai</code> (operator),{' '}
-              <code className="font-mono">priya.patel@medistock.ai</code> (viewer)
-            </p>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={handleDemoLogin}
+          className="w-full py-2.5 rounded-full border border-light-primary/40 bg-light-primary/10 text-label-lg text-light-primary font-label ms-btn"
+        >
+          <span className="inline-flex items-center gap-2">
+            <MaterialIcon name="bolt" className="text-[18px]" />
+            {loading ? 'Signing in...' : 'One-Click Demo Sign-In'}
+          </span>
+        </button>
+
+        <div className="pt-4 border-t border-light-outline-variant/40 flex flex-col gap-2">
+          <p className="font-label text-label-md text-light-on-surface flex items-center gap-1.5">
+            <MaterialIcon name="groups" className="text-[18px]" />
+            Demo accounts for judges
+          </p>
+          <p className="text-body-sm text-light-on-surface-variant">
+            Password for every account: <code className="font-mono">medistock-demo</code>
+          </p>
+          <div className="flex flex-col gap-1">
+            {DEMO_ACCOUNTS.map((account) => (
+              <button
+                type="button"
+                key={account.email}
+                onClick={() => fillAccount(account.email)}
+                title={account.hint}
+                className="flex items-center justify-between gap-2 text-left px-2 py-1.5 rounded-DEFAULT hover:bg-light-surface-container/70 transition-colors"
+              >
+                <code className="font-mono text-body-sm text-light-on-surface truncate">{account.email}</code>
+                <span className="shrink-0 text-label-sm font-label text-light-primary">{account.role}</span>
+              </button>
+            ))}
           </div>
-        )}
+          <p className="text-body-sm text-light-on-surface-variant">
+            Click an account to fill the form, then press Sign In.
+          </p>
+        </div>
       </div>
     </div>
   );

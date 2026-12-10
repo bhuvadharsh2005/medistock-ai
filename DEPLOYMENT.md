@@ -217,9 +217,12 @@ services** (API and web) in one click.
   and update in `render.yaml` if needed:
   - `medistock-api` → `CORS_ORIGINS` should point to the web URL.
   - `medistock-web` → `BACKEND_URL` should point to the API URL.
-- Open the web URL and sign in with `elena.vance@medistock.ai` and the value of
-  `DEMO_USER_PASSWORD` (Render → Environment).
-- Then **rotate** `DEMO_USER_PASSWORD` (or set `SEED_ON_STARTUP=0`).
+- Open the web URL. The login page pre-fills the demo account and lists all four
+  roles; the shared demo password is `medistock-demo` (also settable via
+  `DEMO_USER_PASSWORD`). Judges can click an account or use **One-Click Demo
+  Sign-In**.
+- Then **rotate** `DEMO_USER_PASSWORD` (or set `SEED_ON_STARTUP=0`) before any
+  real-world use — the demo password is public by design.
 
 ### Verify from outside
 ```bash
