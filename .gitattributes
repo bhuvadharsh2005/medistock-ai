@@ -1,0 +1,25 @@
+# Normalize line endings so builds are identical on Windows/Linux/containers.
+* text=auto eol=lf
+
+# Shell scripts and YAML must stay LF (they run inside Linux containers/CI).
+*.sh   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.conf text eol=lf
+*.json text eol=lf
+
+# Source / docs
+*.py   text eol=lf
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+*.md   text eol=lf
+
+# Binaries (never normalize)
+*.jpg  binary
+*.jpeg binary
+*.png  binary
+*.gif  binary
+*.ico  binary
+*.woff2 binary

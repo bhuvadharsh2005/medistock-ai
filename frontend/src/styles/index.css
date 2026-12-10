@@ -1,0 +1,218 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    overscroll-behavior: none;
+  }
+
+  /* Prevent unintended blinking text caret and drag-selection jitter on non-editable UI */
+  *:not(input):not(textarea):not([contenteditable='true']) {
+    caret-color: transparent;
+  }
+
+  button,
+  [role='button'],
+  nav,
+  aside,
+  .recharts-wrapper {
+    user-select: none;
+  }
+}
+
+/* Remove browser focus rectangle on Recharts SVG containers and sectors when clicked */
+.recharts-wrapper,
+.recharts-wrapper:focus,
+.recharts-wrapper:focus-visible,
+.recharts-wrapper *,
+.recharts-wrapper *:focus,
+.recharts-wrapper *:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.shell-glass-wash {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(220, 235, 250, 0.42) 0%, transparent 45%),
+    radial-gradient(circle at 75% 88%, rgba(251, 216, 191, 0.32) 0%, transparent 45%),
+    rgba(255, 255, 255, 0.78);
+  box-shadow: 0 24px 64px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.sidebar-glass-wash {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(253, 213, 182, 0.58) 0%, transparent 48%),
+    radial-gradient(circle at 85% 24%, rgba(244, 206, 224, 0.50) 0%, transparent 46%),
+    radial-gradient(circle at 22% 46%, rgba(214, 232, 250, 0.50) 0%, transparent 50%),
+    radial-gradient(circle at 78% 68%, rgba(226, 215, 245, 0.52) 0%, transparent 48%),
+    radial-gradient(circle at 20% 92%, rgba(252, 220, 192, 0.55) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(255, 250, 245, 0.82) 0%, rgba(252, 248, 250, 0.78) 50%, rgba(255, 249, 242, 0.82) 100%);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.78), inset -1px 0 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Centralized Micro-Interactions & Animations */
+@keyframes msFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes msDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes msCorridorFlow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.ms-corridor-flow {
+  animation: msCorridorFlow 1.6s linear infinite;
+}
+
+@layer components {
+  .ms-btn {
+    @apply transition-all duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-45 disabled:pointer-events-none;
+  }
+
+  .ms-btn:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.025);
+    box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.14), 0 2px 6px -2px rgba(0, 91, 89, 0.12);
+  }
+
+  .ms-btn:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+    box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.12);
+  }
+
+  .ms-btn-icon {
+    @apply transition-all duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-45 disabled:pointer-events-none;
+  }
+
+  .ms-btn-icon:hover:not(:disabled) {
+    transform: scale(1.04);
+    box-shadow: 0 4px 12px -3px rgba(15, 23, 42, 0.12);
+  }
+
+  .ms-btn-icon:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .ms-nav-pill {
+    @apply transition-all duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary;
+  }
+
+  .ms-nav-pill:hover {
+    transform: translateX(2px);
+  }
+
+  .ms-nav-pill:active {
+    transform: scale(0.98);
+  }
+
+  .ms-card {
+    transition:
+      box-shadow 220ms cubic-bezier(0.2, 0, 0, 1),
+      border-color 220ms ease-out;
+  }
+
+  .ms-card:hover {
+    border-color: rgba(0, 91, 89, 0.28);
+    box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.11), 0 4px 10px -4px rgba(0, 91, 89, 0.08);
+  }
+
+  .ms-card-interactive {
+    @apply cursor-pointer;
+    transition:
+      box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+      border-color 200ms ease-out,
+      background-color 150ms ease-out;
+  }
+
+  .ms-card-interactive:hover {
+    border-color: rgba(0, 91, 89, 0.35);
+    box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(0, 91, 89, 0.10);
+  }
+
+  .ms-card-interactive:active {
+    background-color: rgba(248, 250, 252, 0.96);
+  }
+
+  .ms-fade-up {
+    animation: msFadeUp 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .ms-stagger-1 {
+    animation-delay: 0ms;
+  }
+
+  .ms-stagger-2 {
+    animation-delay: 45ms;
+  }
+
+  .ms-stagger-3 {
+    animation-delay: 90ms;
+  }
+
+  .ms-stagger-4 {
+    animation-delay: 135ms;
+  }
+
+  dialog[open] {
+    animation: msDialogIn 220ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  aside#app-sidebar,
+  header,
+  .fixed.bottom-5.right-5,
+  dialog {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
