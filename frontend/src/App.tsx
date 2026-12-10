@@ -79,12 +79,19 @@ const AuthGate: React.FC<{ readonly children: React.ReactNode }> = ({ children }
   if (failed) {
     return (
       <div className="min-h-screen bg-light-surface flex items-center justify-center p-6">
-        <div className="max-w-md px-6 py-5 rounded-lg border border-light-outline-variant/60 bg-light-error-container text-light-on-error-container text-body-md">
-          <p className="mb-1 font-label text-label-lg">Unable to start the demo</p>
+        <div className="max-w-md px-6 py-5 rounded-lg border border-light-outline-variant/60 bg-light-error-container text-light-on-error-container text-body-md flex flex-col gap-3">
+          <p className="font-label text-label-lg">Unable to start the demo</p>
           <p>
-            The API could not issue a demo session. Make sure the backend is running and
-            <code className="font-mono"> ALLOW_DEMO_LOGIN=true</code>, then reload.
+            The API could not issue a demo session. On a free hosting plan the backend may
+            still be waking up — wait ~30s and retry.
           </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="self-start px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );

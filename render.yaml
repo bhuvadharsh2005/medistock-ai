@@ -53,9 +53,14 @@ services:
       # ROTATE THIS (or set SEED_ON_STARTUP=0) before any real-world use.
       - key: DEMO_USER_PASSWORD
         value: medistock-demo
-      # Update after the first deploy if Render assigns a different frontend URL.
+      # Auto-resolved from the web service on every Blueprint sync, so Render's
+      # "-xxxx" URL suffix can never break CORS. Bare hostnames are normalised
+      # to https:// by the backend settings.
       - key: CORS_ORIGINS
-        value: https://medistock-web.onrender.com
+        fromService:
+          type: web
+          name: medistock-web
+          property: host
 
   - type: web
     name: medistock-web
@@ -65,7 +70,13 @@ services:
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: ./frontend
     envVars:
-      # nginx proxies /api/* to this origin (server-side; no browser CORS).
-      # Update after the first deploy if Render assigns a different API URL.
-      - key: BACKEND_URL
-        value: https://medistock-api.onrender.com
+      # nginx proxies /api/* to the API (server-side; no browser CORS).
+      # fromService resolves the API's real hostname on every Blueprint sync,
+      # so Render's "-xxxx" URL suffix can never break the proxy again.
+      - key: BACKEND_SCHEME
+        value: https
+      - key: BACKEND_HOST
+        fromService:
+          type: web
+          name: medistock-api
+          property: host

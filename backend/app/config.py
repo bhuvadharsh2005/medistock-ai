@@ -36,6 +36,24 @@ class Settings(BaseSettings):
             return "postgresql+psycopg://" + value[len("postgresql://"):]
         return value
 
+    @field_validator("CORS_ORIGINS")
+    @classmethod
+    def _normalize_cors_origins(cls, value: str) -> str:
+        """Accept bare hostnames (Render's ``fromService`` returns one).
+
+        A value without a scheme is assumed to be a public HTTPS origin. This
+        keeps ``CORS_ORIGINS`` self-updating when Render assigns a URL suffix.
+        """
+        origins: list[str] = []
+        for raw in value.split(","):
+            origin = raw.strip()
+            if not origin:
+                continue
+            if "://" not in origin:
+                origin = f"https://{origin}"
+            origins.append(origin)
+        return ",".join(origins)
+
     def validate_production_secrets(self) -> None:
         if self.ENV.lower() == "production":
             if self.JWT_SECRET.startswith("dev-only-") or len(self.JWT_SECRET) < 16:

@@ -22,6 +22,7 @@ services:
     environment:
       ENV: ${ENV:-production}
       ALLOW_DEV_TOKEN: ${ALLOW_DEV_TOKEN:-false}
+      ALLOW_DEMO_LOGIN: ${ALLOW_DEMO_LOGIN:-true}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-medistock}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-medistock}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
@@ -29,6 +30,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-medistock-demo}
       SEED_ON_STARTUP: ${SEED_ON_STARTUP:-1}
+      ENSURE_DEMO_PASSWORD: ${ENSURE_DEMO_PASSWORD:-0}
     depends_on:
       db:
         condition: service_healthy

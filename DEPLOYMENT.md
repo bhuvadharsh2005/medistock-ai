@@ -213,10 +213,11 @@ services** (API and web) in one click.
 
 ### After the first deploy
 - Open the `medistock-api` URL; it should return `{"status":"ok",...}` at `/health`.
-- Copy the **actual** service URLs (Render may add a suffix if a name is taken)
-  and update in `render.yaml` if needed:
-  - `medistock-api` → `CORS_ORIGINS` should point to the web URL.
-  - `medistock-web` → `BACKEND_URL` should point to the API URL.
+- **Service URLs are wired automatically.** `medistock-web` gets its API target
+  from Render's `fromService` (`BACKEND_SCHEME=https`, `BACKEND_HOST=<api host>`)
+  and the API gets `CORS_ORIGINS` from the web service. Render re-resolves these
+  on every Blueprint sync, so a `-xxxx` URL suffix can never break the proxy.
+  If you ever rename a service, update the `fromService` names in `render.yaml`.
 - Open the web URL — there is **no login page**. The app calls
   `POST /auth/demo-login` on load and auto-signs-in as the seeded approver
   (`elena.vance@medistock.ai`), so judges land directly on the dashboard.
@@ -252,5 +253,6 @@ Use **App Runner** (one service per Dockerfile) + **RDS Postgres**:
 - Build/push both images to ECR; create two App Runner services with `PORT=8000`/`80`.
 - RDS Postgres in a private subnet; set `DATABASE_URL` from the RDS endpoint.
 - Set the same env vars (`ENV=production`, strong secrets, `CORS_ORIGINS`,
-  `BACKEND_URL`) via App Runner environment configuration / Secrets Manager.
+  `BACKEND_SCHEME`/`BACKEND_HOST`) via App Runner environment configuration /
+  Secrets Manager.
 - Put an ALB or CloudFront in front for a custom domain + TLS.
