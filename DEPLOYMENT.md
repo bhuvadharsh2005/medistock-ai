@@ -214,8 +214,9 @@ services** (API and web) in one click.
 ### After the first deploy
 - Open the `medistock-api` URL; it should return `{"status":"ok",...}` at `/health`.
 - **Service URLs are wired automatically.** `medistock-web` gets its API target
-  from Render's `fromService` (`BACKEND_SCHEME=http`, `BACKEND_HOST=<api host:port>`)
-  and the API gets `CORS_ORIGINS` from the web service's public URL. Render re-resolves these
+  from Render's `fromService` (`BACKEND_SCHEME=http`, `BACKEND_HOSTPORT=<api host:port>`,
+  resolved over Render's private network) and the API gets `CORS_ORIGINS` from the
+  web service's public URL. Render re-resolves these
   on every Blueprint sync, so a `-xxxx` URL suffix can never break the proxy.
   If you ever rename a service, update the `fromService` names in `render.yaml`.
 - Open the web URL — there is **no login page**. The app calls
@@ -253,6 +254,6 @@ Use **App Runner** (one service per Dockerfile) + **RDS Postgres**:
 - Build/push both images to ECR; create two App Runner services with `PORT=8000`/`80`.
 - RDS Postgres in a private subnet; set `DATABASE_URL` from the RDS endpoint.
 - Set the same env vars (`ENV=production`, strong secrets, `CORS_ORIGINS`,
-  `BACKEND_SCHEME`/`BACKEND_HOST`) via App Runner environment configuration /
+  `BACKEND_SCHEME`/`BACKEND_HOSTPORT`) via App Runner environment configuration /
   Secrets Manager.
 - Put an ALB or CloudFront in front for a custom domain + TLS.
